@@ -15,19 +15,24 @@ def main():
     root = Path(__file__).resolve().parent.parent
     version = (root / '.zig-version').read_text().strip()
     metadata = json.loads((root / '.github/zig-release.json').read_text())
-    if version != '0.17.0' or metadata['version'] != version:
-        raise RuntimeError('Expected exact Zig 0.17.0')
+    if metadata['version'] != version:
+        raise RuntimeError(f'Expected release metadata for Zig {version}')
     architecture = {'x86_64': 'x86_64', 'AMD64': 'x86_64',
                     'arm64': 'aarch64', 'aarch64': 'aarch64'}[platform.machine()]
     system = {'Linux': 'linux', 'Darwin': 'macos', 'Windows': 'windows'}[platform.system()]
-    artifact = metadata['artifacts'][f'{architecture}-{system}']
-    if not artifact['tarball'].startswith('https://ziglang.org/download/0.17.0/'):
-        raise RuntimeError('Expected an official release archive')
+    target = f'{architecture}-{system}'
+    artifact = metadata['artifacts'][target]
+    extension = 'zip' if system == 'windows' else 'tar.xz'
+    expected_url = f'https://ziglang.org/download/{version}/zig-{target}-{version}.{extension}'
+    if artifact['tarball'] != expected_url:
+        raise RuntimeError(f'Expected the official Zig {version} archive for {target}')
     directory = Path(os.environ['RUNNER_TEMP']) / 'rayslides-zig'
     directory.mkdir()
-    archive = directory / ('zig.zip' if system == 'windows' else 'zig.tar.xz')
+    archive = directory / f'zig.{extension}'
     with urllib.request.urlopen(artifact['tarball'], timeout=180) as response:
         archive.write_bytes(response.read())
+    if archive.stat().st_size != int(artifact['size']):
+        raise RuntimeError('Zig archive size mismatch')
     if hashlib.sha256(archive.read_bytes()).hexdigest() != artifact['shasum']:
         raise RuntimeError('Zig archive checksum mismatch')
     if system == 'windows':

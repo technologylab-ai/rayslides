@@ -1,6 +1,46 @@
-# Zig 0.17.0 migration evidence
+# Zig 0.17 migration evidence
 
-Rayslides now requires exact Zig 0.17.0 and consumes an immutable relay of the
+## Zig 0.17.1 on Linux
+
+Rayslides requires Zig 0.17.1. The build and the compiler installer read
+[`.zig-version`](../.zig-version). The package manifest declares the same
+minimum. A local build with 0.17.0 reports both the expected and actual
+versions. Application dependencies are unchanged from the 0.17.0 port.
+
+The sizes and SHA-256 digests of all five archives in the
+[release manifest](../.github/zig-release.json) match the
+[Zig release index](https://ziglang.org/download/index.json). The Minisign
+signatures for each archive and trusted comment were verified with the
+[official signing key](https://ziglang.org/download/).
+The installer checks the target URL, size, digest, and compiler version.
+
+On 2026-12-23, local x86_64 Linux checks used Zig 0.17.1, glibc 2.44,
+Neovim 0.12.6 and Pillow 12.3.0. The source includes the Slides drawer
+keyboard changes from `a658b29`.
+
+| Local check | Result |
+| --- | --- |
+| Debug and Safe with the built-in editor | 635 application tests and 1 stub test passed in each mode |
+| Debug and Safe with embedded Neovim | 635 application tests and 23 editor tests passed in each mode |
+| Editor integration | Live Neovim session and syntax checks passed |
+| CLI and startup | Version, help, new-deck chooser and the expected no-display error passed |
+| Rendering | Studio and Neovim rendered four slides at 900×506 on Mesa Intel graphics and under Xvfb with software rendering |
+| Drawer input | Arrow and J/K navigation, filtered results, end stops, search typing and return to the canvas passed on an eight-slide deck |
+| Portable show | The four-slide motion fixture and its exported copy passed preflight with matching image bytes |
+
+To run the Linux checks locally, install Pillow in the Python environment used
+by the build. Use `-Dpython=/path/to/python3` to select another interpreter.
+
+```sh
+for mode in debug safe; do
+    zig build verify -Doptimize="$mode" -Dneovim=false -j2
+    zig build verify neovim-probe neovim-runtime-test -Doptimize="$mode" -Dneovim=true -j2
+done
+```
+
+## Original Zig 0.17.0 port
+
+The original port used Zig 0.17.0 and an immutable relay of the
 official raylib-zig 0.17 port with a minimal upstream Windows SDK build fix. The complete application, built-in editor, optional embedded
 Neovim editor, and macOS packaging compile with safety checks enabled. Native
 macOS test, Neovim protocol, and actual application framebuffer gates pass.

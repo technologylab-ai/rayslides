@@ -16,7 +16,7 @@ Rayslides remains a command-line application on macOS, Linux, and Windows. The
 ordinary build installs the executable at `zig-out/bin/rayslides`:
 
 ```sh
-zig build -Doptimize=ReleaseSafe
+zig build -Doptimize=safe
 zig-out/bin/rayslides talk.sld
 ```
 
@@ -51,7 +51,7 @@ On macOS, an additional build step creates a self-contained application bundle
 without replacing or changing the CLI executable:
 
 ```sh
-zig build -Doptimize=ReleaseSafe macos-app
+zig build -Doptimize=safe macos-app
 open zig-out/Rayslides.app
 ```
 
@@ -635,7 +635,7 @@ verifies that exact process window is both on workspace 12 and floating, then
 releases an in-app capture gate:
 
 ```sh
-zig build -Doptimize=ReleaseSafe studio-baselines -- --workspace 12
+zig build -Doptimize=safe studio-baselines -- --workspace 12
 ```
 
 Use `studio-baselines-update` with the same arguments only after deliberately
@@ -1624,7 +1624,7 @@ Bullet list:
 
 # Building it
 
-Requires exact Zig 0.17.0 (see `.zig-version`). Just `zig build`; see
+Requires exact Zig 0.17.1 (see `.zig-version`). Just `zig build`; see
 [`build.zig.zon`](../build.zig.zon) for the minimum required Zig version.
 
 ```console

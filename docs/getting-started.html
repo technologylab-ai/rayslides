@@ -38,9 +38,9 @@
           <p class="lead">Build the command-line program or the macOS app. Open Studio. Choose a starter, then save the source file.</p>
 
           <h2>Build Rayslides</h2>
-          <p>Rayslides requires exact Zig 0.17.0 (see <code class="inline-code">.zig-version</code>).</p>
+          <p>Rayslides requires exact Zig 0.17.1 (see <code class="inline-code">.zig-version</code>).</p>
           <pre><code><span class="code-comment"># Build an optimized executable.</span>
-zig build -Doptimize=ReleaseSafe
+zig build -Doptimize=safe
 
 <span class="code-comment"># Open Studio without a deck.</span>
 zig-out/bin/rayslides</code></pre>
@@ -55,19 +55,19 @@ ln -s "$PWD/zig-out/bin/rayslides" ~/.local/bin/rayslides</code></pre>
           <h2 id="neovim-build">Add the optional Neovim editor</h2>
           <p>On Linux or macOS, compile in the embedded Neovim overlay with <code class="inline-code">-Dneovim=true</code>. Neovim itself must be installed; Rayslides finds <code class="inline-code">nvim</code> on <code class="inline-code">PATH</code> and in common package-manager and user-local locations.</p>
           <pre><code><span class="code-comment"># Build Rayslides with Neovim support.</span>
-zig build -Dneovim=true -Doptimize=ReleaseSafe
+zig build -Dneovim=true -Doptimize=safe
 
 <span class="code-comment"># Open a deck in Studio.</span>
 zig-out/bin/rayslides --studio talk.sld</code></pre>
           <p>The enabled build includes the Rayslides syntax runtime and JetBrains Mono for the rendered editor grid. Supported emoji use the same bundled monochrome Noto Emoji fallback as slide text. It does not bundle the Neovim executable. The default <code class="inline-code">-Dneovim=false</code> build keeps the built-in field editors and has no Neovim runtime requirement.</p>
           <p>At launch, <code class="inline-code">--neovim-path=PATH</code> tries a specific executable first, <code class="inline-code">--neovim-font=PATH</code> selects the primary grid font, and <code class="inline-code">--neovim-font-size=PIXELS</code> accepts sizes from 10 through 48. Use <code class="inline-code">--neovim-clean</code> when a user configuration or plugin prevents startup.</p>
-          <p>For the macOS app, pass the same option to the app build: <code class="inline-code">zig build -Dneovim=true -Doptimize=ReleaseSafe macos-app</code>.</p>
+          <p>For the macOS app, pass the same option to the app build: <code class="inline-code">zig build -Dneovim=true -Doptimize=safe macos-app</code>.</p>
           <p><a href="studio.html#neovim-editor">Learn how to open, apply, and close the embedded editor.</a></p>
 
           <h2>Build the macOS app</h2>
           <p>On macOS, build the Rayslides app with the <code class="inline-code">macos-app</code> step.</p>
           <pre><code><span class="code-comment"># Build the app bundle.</span>
-zig build -Doptimize=ReleaseSafe macos-app
+zig build -Doptimize=safe macos-app
 
 <span class="code-comment"># Open the app.</span>
 open zig-out/Rayslides.app</code></pre>

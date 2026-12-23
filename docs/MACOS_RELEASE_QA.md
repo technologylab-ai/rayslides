@@ -3,19 +3,19 @@
 This checklist covers application boundaries that headless source-editor tests
 cannot fully exercise: native input focus, Spaces/monitors, window transitions,
 GPU resources, and isolation between Studio chrome and presentation/export.
-Run it from a clean worktree with a ReleaseSafe build.
+Run it from a clean worktree with a Safe build.
 
 Build the non-notarized Rayslides application bundle separately with:
 
 ```sh
-zig build -Doptimize=ReleaseSafe macos-app
+zig build -Doptimize=safe macos-app
 ```
 
 ## Automated gate
 
 ```sh
 zig build release-confidence
-zig build -Doptimize=ReleaseSafe macos-release-qa -- --workspace 12
+zig build -Doptimize=safe macos-release-qa -- --workspace 12
 ```
 
 The first command runs all Zig tests plus the baseline comparator self-test.
@@ -150,7 +150,7 @@ sleep/wake, Android, latency, or real-projector checklist item.
 
 ## 6. Embedded Neovim (enabled build)
 
-- [ ] Build `zig build -Dneovim=true -Doptimize=ReleaseSafe macos-app`, copy
+- [ ] Build `zig build -Dneovim=true -Doptimize=safe macos-app`, copy
       the app outside the checkout, and verify its Resources contain the
       `nvim` runtime plus `fonts/JetBrainsMono-Regular.ttf` and the OFL text.
       `licenses/MPack-LICENSE.txt` must also be present. The bundle must not
@@ -173,7 +173,7 @@ sleep/wake, Android, latency, or real-projector checklist item.
       suspended while it is open, close restores Studio input once, and app
       quit reaps only the exact child without a recovery copy for unapplied
       Neovim changes.
-- [ ] Run `zig build -Dneovim=true -Doptimize=ReleaseSafe neovim-baselines --
+- [ ] Run `zig build -Dneovim=true -Doptimize=safe neovim-baselines --
       --workspace 12` from the copied-bundle QA environment and review all
       three overlay captures.
 
