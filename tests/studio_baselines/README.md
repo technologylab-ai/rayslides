@@ -1,6 +1,6 @@
 # Studio visual and performance baselines
 
-These references exercise ten deterministic ReleaseSafe Studio scenarios plus
+These references exercise ten deterministic Studio scenarios in Safe mode plus
 three opt-in embedded-Neovim overlay scenarios. The first four use the
 generated stress deck; the Motion scenarios open the fixture deck
 `testslides/studio-motion-qa.sld` (4 slides) instead:
@@ -36,11 +36,11 @@ otherwise the real application UI.
 
 ## Run
 
-Install Python Pillow, build ReleaseSafe, and compare against the approved
+Install Python Pillow, build in Safe mode, and compare against the approved
 references:
 
 ```sh
-zig build -Doptimize=ReleaseSafe studio-baselines -- --workspace 12
+zig build -Doptimize=safe studio-baselines -- --workspace 12
 ```
 
 On macOS with Aerospace, `--workspace 12` is a strict contract. The harness
@@ -58,14 +58,14 @@ the user's window rules.
 Run one scenario with, for example:
 
 ```sh
-zig build -Doptimize=ReleaseSafe studio-baselines -- \
+zig build -Doptimize=safe studio-baselines -- \
   --workspace 12 --scenario compact-properties
 ```
 
 Run the separate Neovim suite only from an enabled build:
 
 ```sh
-zig build -Dneovim=true -Doptimize=ReleaseSafe neovim-baselines
+zig build -Dneovim=true -Doptimize=safe neovim-baselines
 ```
 
 Actual PNGs/JSON, process logs, and amplified failure diffs are written to
@@ -81,11 +81,11 @@ Only replace references after visually reviewing every affected scenario and
 confirming that a performance increase is intentional:
 
 ```sh
-zig build -Doptimize=ReleaseSafe studio-baselines-update -- --workspace 12
+zig build -Doptimize=safe studio-baselines-update -- --workspace 12
 ```
 
 The corresponding opt-in editor update step is
-`zig build -Dneovim=true -Doptimize=ReleaseSafe neovim-baselines-update`.
+`zig build -Dneovim=true -Doptimize=safe neovim-baselines-update`.
 
 An update first validates exact image dimensions, scenario/deck identity,
 rebuild mode, slide counts, and incremental full/partial event counts. Invalid

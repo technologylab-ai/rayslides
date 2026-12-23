@@ -32,10 +32,10 @@ With Rayslides, you can:
 
 ## Get started
 
-Rayslides requires exact Zig 0.17.0 (see `.zig-version`).
+Use Zig **0.17.1**. The build checks the exact version in [`.zig-version`](.zig-version).
 
 ```sh
-zig build -Doptimize=ReleaseSafe
+zig build -Doptimize=safe
 zig-out/bin/rayslides
 ```
 
@@ -61,6 +61,10 @@ Run the program without a file to open Studio's new-deck chooser. Use
 zig-out/bin/rayslides --studio talk.sld
 ```
 
+In Studio, click a slide in the Slides drawer, then use **Up/K** and **Down/J**
+to browse previous and next slides. Clicking elsewhere leaves slide navigation
+so canvas shortcuts and text editing keep their usual behavior.
+
 Before travel, run Showtime from Studio's Commands menu, write a CI-friendly
 report, or create a portable copy with ordinary source and assets:
 
@@ -73,18 +77,20 @@ Blockers make either command exit nonzero. The portable command refuses an
 existing destination, rewrites copied asset references under `assets/`, then
 re-opens and preflights the copy before it succeeds.
 
-The correctness harness needs Python 3 and Pillow (`python3 -m pip install Pillow`).
-Run correctness checks in both modes. Repeat with `-Dneovim=true` to qualify
-its optional C bindings, protocol, and editor modules:
+The correctness harness needs Python 3 and Pillow. Install Pillow in your
+virtual environment with `python3 -m pip install Pillow`, or use
+`-Dpython=/path/to/python3` to select an interpreter that already has it.
+Run the checks in both modes. On Linux and macOS, repeat with `-Dneovim=true`
+to check the optional editor and its C bindings.
 
 ```sh
 zig build verify -Doptimize=debug
 zig build verify -Doptimize=safe
-zig build -Dneovim=true neovim-probe neovim-runtime-test
+zig build neovim-probe neovim-runtime-test -Dneovim=true
 ```
 
 During development, use `zig build run -- talk.sld`. On macOS,
-`zig build -Doptimize=ReleaseSafe macos-app` also creates
+`zig build -Doptimize=safe macos-app` also creates
 `zig-out/Rayslides.app`.
 
 ### Optional embedded Neovim editor

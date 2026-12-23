@@ -22,17 +22,21 @@ zig build test
 # Headless release-resilience and baseline-harness gate
 zig build release-confidence
 
-# Opt-in Studio visual/performance baselines (needs ReleaseSafe and Python
+# Build, check formatting, run unit tests and the baseline harness self-test
+zig build verify -Doptimize=debug
+zig build verify -Doptimize=safe
+
+# Opt-in Studio visual/performance baselines (needs Safe mode and Python
 # Pillow; --workspace 12 is the strict Aerospace contract on macOS, omit it
 # elsewhere). See tests/studio_baselines/README.md.
-zig build -Doptimize=ReleaseSafe studio-baselines -- --workspace 12
-zig build -Doptimize=ReleaseSafe studio-baselines -- --workspace 12 --scenario compact-properties
+zig build -Doptimize=safe studio-baselines -- --workspace 12
+zig build -Doptimize=safe studio-baselines -- --workspace 12 --scenario compact-properties
 zig build studio-baseline-test
 # Only after visually reviewing every affected scenario:
-zig build -Doptimize=ReleaseSafe studio-baselines-update -- --workspace 12
+zig build -Doptimize=safe studio-baselines-update -- --workspace 12
 ```
 
-**Requirements:** Zig 0.16.x (minimum 0.16.0, specified in build.zig.zon). Video playback additionally needs `ffmpeg`/`ffprobe` installed at runtime.
+**Requirements:** Zig 0.17.1 exactly (see `.zig-version`). Video playback additionally needs `ffmpeg`/`ffprobe` installed at runtime.
 
 ## Architecture
 

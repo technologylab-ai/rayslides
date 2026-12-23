@@ -5,7 +5,7 @@
 
     .fingerprint = 0x54ef4b120b46ce3c, // Changing this has security and trust implications.
 
-    .minimum_zig_version = "0.17.0",
+    .minimum_zig_version = "0.17.1",
 
     .dependencies = .{
         .mpack = .{

@@ -3,8 +3,9 @@ const builtin = @import("builtin");
 const build_zon = @embedFile("build.zig.zon");
 
 comptime {
-    if (builtin.zig_version.order(.{ .major = 0, .minor = 17, .patch = 0 }) != .eq)
-        @compileError("Rayslides requires exact Zig 0.17.0 (see .zig-version)");
+    const required_zig = std.mem.trim(u8, @embedFile(".zig-version"), " \t\r\n");
+    if (!std.mem.eql(u8, builtin.zig_version_string, required_zig))
+        @compileError("Rayslides requires exact Zig " ++ required_zig ++ " (see .zig-version), found " ++ builtin.zig_version_string);
 }
 
 fn addCBinding(

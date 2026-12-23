@@ -9,7 +9,7 @@ document format.
 From the repository root:
 
 ```sh
-zig build -Doptimize=ReleaseSafe macos-app
+zig build -Doptimize=safe macos-app
 ```
 
 The result is `zig-out/Rayslides.app`. The completed directory receives only a
