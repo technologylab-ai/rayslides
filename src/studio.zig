@@ -4270,6 +4270,8 @@ pub const FrameInput = struct {
     cycle_morph_scene: i8 = 0,
     /// Negative selects the previous slide, positive the next slide.
     select_slide_delta: i8 = 0,
+    /// Unmodified Up/K or Down/J, routed only to a focused Slides drawer.
+    slide_drawer_delta: i8 = 0,
     duplicate_slide_pressed: bool = false,
     delete_slide_pressed: bool = false,
     /// Negative moves the current slide up, positive moves it down.
@@ -4395,6 +4397,15 @@ pub const FrameInput = struct {
                 -1
             else if (rl.isKeyPressed(.page_down))
                 1
+            else
+                0,
+            .slide_drawer_delta = if (!shortcut_modifier and !alt and !shift)
+                if (keyPressedOrRepeated(.up) or keyPressedOrRepeated(.k))
+                    -1
+                else if (keyPressedOrRepeated(.down) or keyPressedOrRepeated(.j))
+                    1
+                else
+                    0
             else
                 0,
             .duplicate_slide_pressed = shortcut_modifier and rl.isKeyPressed(.d),
@@ -4810,6 +4821,7 @@ pub const Studio = struct {
     group_bounds_before: Geometry = .{ .position = .zero(), .size = .zero() },
     group_bounds_after: Geometry = .{ .position = .zero(), .size = .zero() },
     organizer_first_visible: usize = 0,
+    slides_keyboard_focus: bool = false,
     library_first_visible: usize = 0,
     objects_first_visible: usize = 0,
     morph_first_visible: usize = 0,
@@ -6099,6 +6111,7 @@ pub const Studio = struct {
                     search.selected_result,
                 ) orelse return;
                 self.emitSlideSelection(items, workspace.slides[summary_index].index);
+                self.slides_keyboard_focus = true;
             },
             .library => {
                 const entry_index = libraryIndexAtSearchResult(
@@ -7863,6 +7876,7 @@ pub const Studio = struct {
     }
 
     pub fn setTool(self: *Studio, tool: Tool, items: []slides.SlideItem) void {
+        self.slides_keyboard_focus = false;
         if (self.definition_mode != null and tool != .select and !self.definitionStructureAllowed()) {
             self.notice = .definition_structure_locked;
             return;
@@ -8533,6 +8547,9 @@ pub const Studio = struct {
             if (input.toggle_pressed) self.toggle(items);
             return null;
         }
+        // Pointer focus follows the clicked surface, not the hovered one.
+        if (input.pointer_pressed and !pointInRectangle(input.pointer_screen, workspaceLayout(viewport).organizer))
+            self.slides_keyboard_focus = false;
         self.library_click_age = @min(10, self.library_click_age + @max(0, input.frame_time));
         self.frame_builds = workspace.builds;
         self.build_count = workspace.builds.len;
@@ -8640,7 +8657,7 @@ pub const Studio = struct {
             if (workspace.visible) {
                 self.normalizeWorkspace(viewport, workspace);
                 self.normalizeMorphTimeline(viewport, workspace);
-                if (self.handleWorkspaceKeyboard(items, workspace, input)) return null;
+                if (self.handleWorkspaceKeyboard(items, viewport, workspace, input)) return null;
                 self.handleWorkspaceScroll(viewport, workspace, input);
                 if (input.pointer_pressed and
                     self.handleWorkspaceClick(items, viewport, workspace, input.pointer_screen)) return null;
@@ -8706,7 +8723,7 @@ pub const Studio = struct {
         if (workspace.visible) {
             self.normalizeWorkspace(viewport, workspace);
             self.normalizeMorphTimeline(viewport, workspace);
-            if (self.handleWorkspaceKeyboard(items, workspace, input)) return null;
+            if (self.handleWorkspaceKeyboard(items, viewport, workspace, input)) return null;
             self.handleWorkspaceScroll(viewport, workspace, input);
         }
 
@@ -10249,7 +10266,33 @@ pub const Studio = struct {
         }
     }
 
-    fn handleWorkspaceKeyboard(self: *Studio, items: []slides.SlideItem, workspace: Workspace, input: FrameInput) bool {
+    fn handleWorkspaceKeyboard(self: *Studio, items: []slides.SlideItem, viewport: Viewport, workspace: Workspace, input: FrameInput) bool {
+        if (self.slides_keyboard_focus and !self.focus_canvas and self.selected_identity == null and
+            input.slide_drawer_delta != 0 and !input.shortcut_modifier_down and !input.allow_shared_edit and !input.shift_down and
+            workspaceHasRoom(workspaceLayout(viewport)))
+        {
+            const query = self.slide_search.text();
+            const count = slideSearchResultCount(workspace.slides, query);
+            var result_index: usize = 0;
+            for (workspace.slides) |summary| {
+                if (!slideMatchesSearch(summary, query)) continue;
+                if (summary.index == workspace.current_slide) {
+                    const desired: isize = @as(isize, @intCast(result_index)) + @as(isize, if (input.slide_drawer_delta < 0) -1 else 1);
+                    if (desired >= 0 and desired < count) {
+                        const target: usize = @intCast(desired);
+                        const index = slideSummaryIndexAtSearchResult(workspace.slides, query, target) orelse return true;
+                        const first = if (query.len > 0) &self.slide_search.first_visible else &self.organizer_first_visible;
+                        first.* = revealIndex(first.*, target, count, slideCardCapacity(workspaceLayout(viewport)));
+                        self.slide_search.selected_result = target;
+                        self.emitSlideSelection(items, workspace.slides[index].index);
+                    }
+                    // Consume keys at either end too, so they never nudge an object.
+                    return true;
+                }
+                result_index += 1;
+            }
+            return true;
+        }
         if (input.rename_library_pressed) {
             self.emitLibraryAction(items, workspace, .rename);
             return true;
@@ -10475,6 +10518,7 @@ pub const Studio = struct {
                         } };
                     } else {
                         self.emitSlideSelection(items, summary.index);
+                        self.slides_keyboard_focus = true;
                     }
                 }
                 return true;
@@ -14115,6 +14159,10 @@ pub const Studio = struct {
         const body_font = scaledUiFont(font_scale, UiTypography.body);
         const compact_font = scaledUiFont(font_scale, UiTypography.compact);
         self.drawUiText("SLIDES", .{ .x = layout.organizer.x + 12 * font_scale, .y = layout.organizer.y + 9 * font_scale }, heading_font, theme.text_heading);
+        if (self.slides_keyboard_focus) self.drawUiText("K Prev  J Next", .{
+            .x = layout.organizer.x + layout.organizer.width - 112 * font_scale,
+            .y = layout.organizer.y + 12 * font_scale,
+        }, compact_font, theme.text_secondary);
         const action_labels = [_][:0]const u8{ "+", "Dup", "Del", "Up", "Down", "Tpl" };
         for (layout.organizer_actions, action_labels) |button, label| drawCompactButton(self, button, label);
         const slide_search_engaged = self.active_search == .slides or self.slide_search.len > 0;
@@ -24861,4 +24909,91 @@ test "notes wrapping preserves blank lines and long UTF-8 words for scrolling" {
         try std.testing.expectEqualStrings(expected, editor.nextNotesLine("first\n\nlast", &start, &buffer, 16, &advances, 1000).?);
     }
     try std.testing.expect(editor.nextNotesLine("first\n\nlast", &start, &buffer, 16, &advances, 1000) == null);
+}
+
+test "Slides drawer navigation follows selection, reveals cards, and stops at ends" {
+    var editor: Studio = .{ .enabled = true };
+    var items = [_]slides.SlideItem{};
+    var summaries: [12]SlideSummary = undefined;
+    for (&summaries, 0..) |*summary, index| summary.* = .{ .index = index * 2, .hidden = index == 3 };
+    var workspace: Workspace = .{ .visible = true, .slides = &summaries };
+    const viewport = editor.layoutFrame(.{ .x = 0, .y = 0, .width = 1600, .height = 900 }).viewport;
+    const layout = workspaceLayout(viewport);
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{
+        .pointer_screen = rectangleCenter(slideCardRect(layout, 0).?),
+        .pointer_pressed = true,
+    });
+    try std.testing.expect(editor.slides_keyboard_focus);
+    try std.testing.expectEqual(@as(usize, 0), editor.takeSemanticCommand().?.select_slide);
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{ .slide_drawer_delta = -1, .nudge = .{ .x = 0, .y = -1 } });
+    try std.testing.expect(editor.takeSemanticCommand() == null);
+    for (1..summaries.len) |index| {
+        try std.testing.expect(editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{
+            .slide_drawer_delta = 1,
+            .nudge = .{ .x = 0, .y = 1 },
+            // Moving the mouse outside the drawer does not change keyboard focus.
+            .pointer_screen = rectangleCenter(viewport.canvasBounds()),
+        }) == null);
+        workspace.current_slide = editor.takeSemanticCommand().?.select_slide;
+        try std.testing.expectEqual(summaries[index].index, workspace.current_slide);
+        try std.testing.expect(index >= editor.organizer_first_visible);
+        try std.testing.expect(index < editor.organizer_first_visible + slideCardCapacity(layout));
+    }
+    try std.testing.expect(editor.organizer_first_visible > 0);
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{ .slide_drawer_delta = 1 });
+    try std.testing.expect(editor.takeSemanticCommand() == null);
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{ .slide_drawer_delta = -1 });
+    try std.testing.expectEqual(summaries[summaries.len - 2].index, editor.takeSemanticCommand().?.select_slide);
+}
+
+test "Slides drawer navigation respects filters and text entry owns its keys" {
+    var editor: Studio = .{ .enabled = true };
+    var items = [_]slides.SlideItem{};
+    const summaries = [_]SlideSummary{
+        .{ .index = 0, .title = "Match one" }, .{ .index = 1, .title = "Skip" }, .{ .index = 5, .title = "Match two" },
+    };
+    var workspace: Workspace = .{ .visible = true, .slides = &summaries };
+    const viewport = editor.layoutFrame(.{ .x = 0, .y = 0, .width = 1600, .height = 900 }).viewport;
+    editor.appendPanelSearchQuery(.slides, "Match");
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{
+        .pointer_screen = rectangleCenter(slideCardRect(workspaceLayout(viewport), 0).?),
+        .pointer_pressed = true,
+    });
+    _ = editor.takeSemanticCommand();
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{ .slide_drawer_delta = 1 });
+    try std.testing.expectEqual(@as(usize, 5), editor.takeSemanticCommand().?.select_slide);
+    workspace.current_slide = 5;
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{ .slide_drawer_delta = -1 });
+    try std.testing.expectEqual(@as(usize, 0), editor.takeSemanticCommand().?.select_slide);
+    editor.activatePanelSearch(.slides);
+    editor.slide_search.select_all = true;
+    var typed: FrameInput = .{ .slide_drawer_delta = 1, .inline_chars_len = 1 };
+    typed.inline_chars[0] = 'j';
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, typed);
+    try std.testing.expectEqualStrings("j", editor.slide_search.text());
+    try std.testing.expect(editor.takeSemanticCommand() == null);
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{ .command_palette_pressed = true, .slide_drawer_delta = -1 });
+    try std.testing.expect(editor.commandPaletteActive());
+    try std.testing.expect(editor.takeSemanticCommand() == null);
+}
+
+test "clicking the canvas leaves Slides navigation and preserves arrow nudging" {
+    var editor: Studio = .{ .enabled = true };
+    var items = [_]slides.SlideItem{testItem(9, .textbox, 100, 100, 300, 200)};
+    items[0].source = .{ .line_number = 2, .line_offset = 99, .scope = .direct, .patchable = true };
+    const summaries = [_]SlideSummary{ .{ .index = 0 }, .{ .index = 1 } };
+    const workspace: Workspace = .{ .visible = true, .slides = &summaries };
+    const viewport = editor.layoutFrame(.{ .x = 0, .y = 0, .width = 1600, .height = 900 }).viewport;
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{
+        .pointer_screen = rectangleCenter(slideCardRect(workspaceLayout(viewport), 0).?),
+        .pointer_pressed = true,
+    });
+    _ = editor.takeSemanticCommand();
+    const point = logicalToScreen(viewport, .{ .x = 200, .y = 200 }).?;
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{ .pointer_screen = point, .pointer_pressed = true, .pointer_down = true });
+    _ = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{ .pointer_screen = point, .pointer_released = true });
+    try std.testing.expect(!editor.slides_keyboard_focus);
+    const command = editor.updateWithWorkspace(&items, &.{}, viewport, workspace, .{ .slide_drawer_delta = 1, .nudge = .{ .x = 0, .y = 1 } }).?;
+    try std.testing.expectEqual(@as(f32, 101), command.after_position.y);
+    try std.testing.expect(editor.takeSemanticCommand() == null);
 }

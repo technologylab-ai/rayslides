@@ -61,6 +61,10 @@ Run the program without a file to open Studio's new-deck chooser. Use
 zig-out/bin/rayslides --studio talk.sld
 ```
 
+In Studio, click a slide in the Slides drawer, then use **Up/K** and **Down/J**
+to browse previous and next slides. Clicking elsewhere leaves slide navigation
+so canvas shortcuts and text editing keep their usual behavior.
+
 Before travel, run Showtime from Studio's Commands menu, write a CI-friendly
 report, or create a portable copy with ordinary source and assets:
 
